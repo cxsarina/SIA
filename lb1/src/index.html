@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ЛР №1: Проблема XOR</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; background-color: #e9ecef; }
+        h1 { text-align: center; color: #333; margin-bottom: 30px; }
+
+        .main-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            justify-content: center;
+        }
+
+        .task-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 500px; /* Фіксована ширина для симетрії */
+            display: flex;
+            flex-direction: column;
+        }
+
+        .task-header {
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        .task-header h2 { margin: 0; color: #007bff; font-size: 22px; }
+        .task-header span { font-size: 14px; color: #666; display: block; margin-top: 5px; }
+
+        .input-group { margin-bottom: 15px; background: #f8f9fa; pading: 15px; border-radius: 8px; border: 1px solid #ddd; padding: 15px;}
+        .input-group label { margin-right: 10px; font-weight: bold; }
+        input[type="number"] { width: 60px; padding: 5px; border: 1px solid #ccc; border-radius: 4px; }
+
+        button {
+            background: #28a745; color: white; border: none;
+            padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 16px;
+            width: 100%; margin-top: 10px; transition: background 0.3s;
+        }
+        button:hover { background: #218838; }
+
+        .result-box { margin-top: 20px; padding: 15px; background: #e8f5e9; border-left: 5px solid #28a745; border-radius: 4px; }
+        .step-log { font-family: monospace; color: #555; margin-top: 10px; font-size: 13px; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 14px; }
+        th, td { border: 1px solid #dee2e6; padding: 8px; text-align: center; }
+        th { background-color: #007bff; color: white; }
+        tr:nth-child(even) { background-color: #f2f2f2; }
+
+        canvas { border: 1px solid #ccc; background: white; margin-top: 10px; width: 100%; height: auto; }
+        .legend { margin-top: 15px; font-size: 14px; line-height: 1.6; }
+        .color-box { display: inline-block; width: 12px; height: 12px; margin-right: 5px; border-radius: 2px; }
+    </style>
+</head>
+<body>
+
+<h1>Лабораторна робота №1: Нейронна мережа XOR</h1>
+
+<div class="main-container">
+
+    <div class="task-card">
+        <div class="task-header">
+            <h2>Завдання №1</h2>
+            <span>Реалізація обчислювального алгоритму (код)</span>
+        </div>
+
+        <div class="input-group">
+            <p>Введіть вхідні сигнали (0 або 1):</p>
+            <label>x1: <input type="number" id="inX1" value="0" min="0" max="1"></label>
+            <label>x2: <input type="number" id="inX2" value="1" min="0" max="1"></label>
+            <button onclick="runTask1()">Обчислити (Запуск алгоритму)</button>
+        </div>
+
+        <div class="result-box">
+            <strong>Фінальний результат (XOR): <span id="resFinal" style="font-size: 1.2em;">-</span></strong>
+            <div class="step-log" id="stepLog">
+                Натисніть кнопку для розрахунку...
+            </div>
+        </div>
+
+        <h3>Таблиця істинності (генерована):</h3>
+        <table id="truthTable">
+            <thead>
+            <tr><th>x1</th><th>x2</th><th>OR (y1)</th><th>AND (y2)</th><th>XOR (Result)</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <div class="task-card">
+        <div class="task-header">
+            <h2>Завдання №2</h2>
+            <span>Двошаровий персептрон та розділяючі прямі</span>
+        </div>
+
+        <canvas id="neuralCanvas" width="500" height="500"></canvas>
+
+        <div class="legend">
+            <strong>Пояснення графіку:</strong><br>
+            <span class="color-box" style="background:red;"></span> Точки Класу 0 (False)<br>
+            <span class="color-box" style="background:blue;"></span> Точки Класу 1 (True)<br>
+            <hr>
+            <strong>Рівняння прямих (з методички):</strong><br>
+            <span class="color-box" style="background:green;"></span> <em>x1 + x2 = 0.5</em> (Межа OR)<br>
+            <span class="color-box" style="background:purple;"></span> <em>x1 + x2 = 1.5</em> (Межа AND)<br>
+        </div>
+
+        <button onclick="drawGraph()" style="background: #007bff; margin-top: auto;">Перегенерувати точки</button>
+    </div>
+
+</div>
+
+<script>
+    class LogicalNeuron {
+        constructor(w1, w2, bias, name) {
+            this.w1 = w1;
+            this.w2 = w2;
+            this.bias = bias;
+            this.name = name;
+        }
+        activate(x1, x2) {
+            const v = (x1 * this.w1) + (x2 * this.w2) + this.bias;
+            return v >= 0 ? 1 : 0;
+        }
+    }
+
+    const neuronOR = new LogicalNeuron(1, 1, -0.5, "OR");
+    const neuronAND = new LogicalNeuron(1, 1, -1.5, "AND");
+    const neuronFinal = new LogicalNeuron(1, -2, -0.5, "XOR_Final");
+
+    function solveXOR(x1, x2) {
+        const y1 = neuronOR.activate(x1, x2);
+        const y2 = neuronAND.activate(x1, x2);
+        const result = neuronFinal.activate(y1, y2);
+        return { y1, y2, result };
+    }
+
+    function runTask1() {
+        const x1 = parseFloat(document.getElementById('inX1').value);
+        const x2 = parseFloat(document.getElementById('inX2').value);
+
+        const res = solveXOR(x1, x2);
+
+        document.getElementById('resFinal').innerText = res.result;
+
+        const logHTML = `
+                1. Нейрон OR: ${x1} + ${x2} - 0.5 => <strong>${res.y1}</strong><br>
+                2. Нейрон AND: ${x1} + ${x2} - 1.5 => <strong>${res.y2}</strong><br>
+                3. Фінал: 1*${res.y1} + (-2)*${res.y2} - 0.5 => <strong>${res.result}</strong>
+            `;
+        document.getElementById('stepLog').innerHTML = logHTML;
+    }
+
+    function fillTruthTable() {
+        const inputs = [[0,0], [0,1], [1,0], [1,1]];
+        const tbody = document.querySelector("#truthTable tbody");
+        tbody.innerHTML = "";
+        inputs.forEach(pair => {
+            const res = solveXOR(pair[0], pair[1]);
+            const row = `<tr>
+                    <td>${pair[0]}</td><td>${pair[1]}</td>
+                    <td>${res.y1}</td><td>${res.y2}</td>
+                    <td><strong>${res.result}</strong></td>
+                </tr>`;
+            tbody.innerHTML += row;
+        });
+    }
+
+    function drawGraph() {
+        const canvas = document.getElementById('neuralCanvas');
+        const ctx = canvas.getContext('2d');
+        const width = canvas.width;
+        const height = canvas.height;
+        const scale = 400;
+        const offsetX = 50;
+        const offsetY = 450;
+
+        ctx.clearRect(0, 0, width, height);
+
+        ctx.beginPath();
+        ctx.moveTo(offsetX, 10); ctx.lineTo(offsetX, height - 10);
+        ctx.moveTo(10, offsetY); ctx.lineTo(width - 10, offsetY);
+        ctx.strokeStyle = "black"; ctx.stroke();
+        ctx.font = "16px Arial"; ctx.fillStyle = "black";
+        ctx.fillText("x1", width - 30, offsetY - 10);
+        ctx.fillText("x2", offsetX + 10, 20);
+        ctx.fillText("0", offsetX - 15, offsetY + 15);
+        ctx.fillText("1", offsetX + scale, offsetY + 15);
+        ctx.fillText("1", offsetX - 20, offsetY - scale);
+
+        for (let i = 0; i < 500; i++) {
+            const rx = Math.random() * 1.2;
+            const ry = Math.random() * 1.2;
+            const calc = solveXOR(rx, ry);
+            const px = offsetX + rx * scale;
+            const py = offsetY - ry * scale;
+            ctx.beginPath();
+            ctx.arc(px, py, 3, 0, 2 * Math.PI);
+            ctx.fillStyle = calc.result === 1 ? "blue" : "red";
+            ctx.fill();
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(offsetX, offsetY - 0.5 * scale);
+        ctx.lineTo(offsetX + 0.5 * scale, offsetY);
+        ctx.strokeStyle = "green"; ctx.lineWidth = 3; ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(offsetX + 0.3 * scale, offsetY - 1.2 * scale);
+        ctx.lineTo(offsetX + 1.2 * scale, offsetY - 0.3 * scale);
+        ctx.strokeStyle = "purple"; ctx.lineWidth = 3; ctx.stroke();
+    }
+
+    fillTruthTable();
+    drawGraph();
+</script>
+</body>
+</html>
